@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Native autoregressive video generation: Orbit case study, method, and an autoregressive video gallery.">
+  <meta name="theme-color" content="#ffffff">
+  <title>NAR — Native Autoregressive Video</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Ctext x='32' y='43' font-family='Arial' font-size='36' text-anchor='middle' fill='%23ffffff'%3EN%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script defer src="js/config.js"></script>
+  <script defer src="js/app.js"></script>
+  <script defer src="js/citation.js"></script>
+  <link rel="stylesheet" href="css/experience.css">
+  <link rel="stylesheet" href="css/ar-gallery.css">
+  <link rel="stylesheet" href="css/orbit-presentation.css">
+  <link rel="stylesheet" href="css/minimal.css">
+  <script defer src="js/experience.js"></script>
+  <script defer src="js/ar-gallery.js"></script>
+  <script defer src="js/orbit-comparison.js"></script>
+  <link rel="stylesheet" href="css/orbit-scene.css">
+  <script defer src="js/orbit-scene.js"></script>
+  <script defer src="js/orbit-protocol.js"></script>
+  <link rel="stylesheet" href="css/scaling-chart.css">
+  <script defer src="js/scaling-chart.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="reading-progress" aria-hidden="true"><span id="reading-progress"></span></div>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="wordmark" href="#top" aria-label="NAR home">NAR</a>
+      <nav aria-label="Main navigation">
+        <a href="#orbit">Why AR?</a><a href="#method">Method</a><a href="#generation">Gallery</a><a href="#conclusion">Takeaway</a>
+      </nav>
+      <button type="button" class="motion-toggle" id="motion-toggle" aria-pressed="false">Pause motion</button>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="container hero-content">
+      <h1><span class="title-main">Native Autoregressive</span><br><span class="title-sub">Few-step Video Diffusion Model</span></h1>
+      <ul class="authors" aria-label="Authors">
+        <li><a href="https://cintellifusion.github.io/" target="_blank" rel="noopener noreferrer">Haoyu Wu</a><sup>1</sup></li>
+        <li><a href="https://waynejin0918.github.io/home/" target="_blank" rel="noopener noreferrer">Weiyang Jin</a><sup>1</sup></li>
+        <li><a href="https://ch3cook-fdu.github.io/" target="_blank" rel="noopener noreferrer">Sijin Chen</a><sup>1</sup></li>
+        <li><a href="https://zhuang2002.github.io/" target="_blank" rel="noopener noreferrer">Jun-hao Zhuang</a><sup>2</sup></li>
+        <li><a href="https://yaoweili22.github.io/" target="_blank" rel="noopener noreferrer">Yaowei Li</a><sup>2</sup></li>
+        <li><a href="https://zihan-su.github.io/" target="_blank" rel="noopener noreferrer">Zihan Su</a><sup>2</sup></li>
+        <li><a href="https://franklinz233.github.io/" target="_blank" rel="noopener noreferrer">Songchun Zhang</a><sup>2</sup></li>
+        <li><a href="https://yuming.li/" target="_blank" rel="noopener noreferrer">Yuming Li</a><sup>2</sup></li>
+        <li><a href="https://xuezeyue.github.io/" target="_blank" rel="noopener noreferrer">Zeyue Xue</a><sup>2</sup></li>
+        <li><a href="https://xh-liu.github.io/" target="_blank" rel="noopener noreferrer">Xihui Liu</a><sup>1</sup></li>
+      </ul>
+      <p class="affiliations"><span><sup>1</sup> HKU MMlab</span><span><sup>2</sup> Joy Future Academy, JD</span></p>
+      <div class="hero-links"><span id="resource-links"><a class="button primary paper-button" id="paper-link" aria-disabled="true" tabindex="-1"><svg width="18" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg><span id="paper-label">Paper (coming)</span></a></span></div>
+      </div>
+    </section>
+
+    <section class="section orbit-section" id="orbit">
+      <div class="container">
+        <div class="section-heading orbit-heading"><h2>Why native AR video generation?</h2><p id="orbit-intro"></p></div>
+        <div class="toy-scenario-layout">
+          <div class="orbit-scene" id="orbit-scene" aria-labelledby="orbit-scene-title">
+            <div class="scene-toolbar"><h3 id="orbit-scene-title">Toy scenario</h3><button type="button" id="orbit-scene-reset" disabled>Reset view</button></div>
+            <div class="orbit-scene-view" id="orbit-scene-view"><div class="scene-placeholder"><img src="assets/orbit/reference.png" width="256" height="256" alt="Original Orbit reference scene"><button type="button" id="orbit-scene-start">Explore in 3D</button></div></div>
+            <span class="sr-only" id="orbit-scene-status" role="status"></span>
+          </div>
+          <figure class="orbit-protocol" aria-labelledby="orbit-protocol-title">
+            <div class="protocol-toolbar"><h3 id="orbit-protocol-title">Video construction</h3></div>
+            <a id="orbit-protocol-link" href="assets/orbit/orbit-protocol.svg" data-figure-viewer target="_blank" rel="noopener"><img id="orbit-protocol-image" src="assets/orbit/orbit-protocol.svg" width="640" height="410" alt="Training and inference cameras start from different points and each complete one orbit."></a>
+            <figcaption class="protocol-start-note">Training and inference start from different points.</figcaption>
+          </figure>
+        </div>
+        <figure class="orbit-case-panel" id="orbit-comparison" data-layout="2x3" aria-labelledby="orbit-comparison-title">
+          <div class="orbit-comparison-toolbar"><h3 id="orbit-comparison-title">Comparison between AR training and bidirectional training</h3><button type="button" id="orbit-comparison-toggle" disabled aria-pressed="false">Play comparison</button></div>
+          <div class="orbit-source-row" data-orbit-row="interpolation">
+            <div class="orbit-row-heading"><h4>Interpolation: inference from an unseen starting point</h4><output id="orbit-angle-interpolation" hidden>GT rotation 0.0°</output></div>
+            <div class="orbit-source-grid">
+              <figure class="orbit-source"><figcaption>GT</figcaption><video data-orbit-source="interpolation-gt" src="assets/orbit/interpolation-gt.mp4" poster="assets/orbit/interpolation-gt.png" muted loop playsinline controls preload="metadata" width="256" height="256" aria-label="Interpolation: inference from an unseen starting point: GT"></video></figure>
+              <figure class="orbit-source"><figcaption>Autoregressive</figcaption><video data-orbit-source="interpolation-ntf" src="assets/orbit/interpolation-ntf.mp4" poster="assets/orbit/interpolation-ntf.png" muted loop playsinline controls preload="metadata" width="256" height="256" aria-label="Interpolation: inference from an unseen starting point: Autoregressive"></video></figure>
+              <figure class="orbit-source"><figcaption>Bidirectional</figcaption><video data-orbit-source="interpolation-bidi" src="assets/orbit/interpolation-bidi.mp4" poster="assets/orbit/interpolation-bidi.png" muted loop playsinline controls preload="metadata" width="256" height="256" aria-label="Interpolation: inference from an unseen starting point: Bidirectional"></video></figure>
+            </div>
+          </div>
+          <div class="orbit-source-row" data-orbit-row="extrapolation">
+            <div class="orbit-row-heading"><h4>Extrapolation: inference beyond the training length</h4><output id="orbit-angle-extrapolation" hidden>GT rotation 0.0°</output></div>
+            <div class="orbit-source-grid">
+              <figure class="orbit-source"><figcaption>GT</figcaption><video data-orbit-source="extrapolation-gt" src="assets/orbit/extrapolation-gt.mp4" poster="assets/orbit/extrapolation-gt.png" muted loop playsinline controls preload="metadata" width="256" height="256" aria-label="Extrapolation: inference beyond the training length: GT"></video></figure>
+              <figure class="orbit-source"><figcaption>Autoregressive</figcaption><video data-orbit-source="extrapolation-ntf" src="assets/orbit/extrapolation-ntf.mp4" poster="assets/orbit/extrapolation-ntf.png" muted loop playsinline controls preload="metadata" width="256" height="256" aria-label="Extrapolation: inference beyond the training length: Autoregressive"></video></figure>
+              <figure class="orbit-source"><figcaption>Bidirectional</figcaption><video data-orbit-source="extrapolation-bidi" src="assets/orbit/extrapolation-bidi.mp4" poster="assets/orbit/extrapolation-bidi.png" muted loop playsinline controls preload="metadata" width="256" height="256" aria-label="Extrapolation: inference beyond the training length: Bidirectional"></video></figure>
+            </div>
+          </div>
+          <div class="orbit-timeline"><input id="orbit-comparison-seek" type="range" min="0" max="483" step="1" value="0" aria-label="Comparison playback position" disabled><output id="orbit-comparison-time">0:00 / 0:40</output></div>
+          <p id="orbit-playback-error" class="orbit-playback-error" role="status" hidden></p>
+        </figure>
+        <p class="orbit-comparison-caption" id="orbit-caption"></p>
+        <div class="orbit-interpretation" id="orbit-interpretation">
+      <figure class="paper-figure task-decomposition" aria-labelledby="tf-task-caption">
+        <a id="tf-task-source" href="assets/images/autoregressive-training-task.svg" data-figure-viewer target="_blank" rel="noopener"><img id="tf-task-image" src="assets/images/autoregressive-training-task.svg" loading="lazy" width="1040" height="394" alt="Autoregressive Training Task: three rows denoise each target from clean ground-truth history."></a>
+        <figcaption id="tf-task-caption">Each task denoises its noisy target using clean ground-truth (GT) history. The target becomes history for later training tasks. At generation time, the model instead uses its own previous outputs.</figcaption>
+      </figure>
+          <p class="orbit-hypothesis" id="orbit-hypothesis"></p>
+        </div>
+        <p class="takeaway" id="orbit-takeaway"></p>
+      </div>
+    </section>
+
+    <section class="section container" id="method">
+      <div class="section-heading method-heading"><h2>Method</h2><p id="method-intro"></p></div>
+      <figure class="paper-figure method-figure"><a id="method-pdf" target="_blank" rel="noopener"><img id="method-image" loading="lazy" alt="Method overview comparing prior adaptation pipelines with native causal pretraining and Causal Score Distillation"></a><figcaption>Native autoregressive pretraining followed by Causal Score Distillation.</figcaption></figure>
+
+      <div class="method-pipeline" id="method-pipeline" aria-label="Two-stage native autoregressive training pipeline">
+        <article class="method-column" aria-labelledby="method-muon-title">
+          <header><p class="method-stage">Stage 1 · AR pretraining</p><h3 id="method-muon-title">Decoupled Muon</h3></header>
+          <div class="method-copy"><p>Clean-history encoding and noisy-target denoising produce gradients at different scales on shared weights.</p><p>Decoupled Muon normalizes the two gradients separately, averages them, and passes the result to Muon.</p></div>
+          <div class="method-formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="G tilde equals one half times the sum of separately normalized clean and noisy gradients"><mrow><mover><mi>G</mi><mo>~</mo></mover><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo>(</mo><mrow><mfrac><msub><mi>G</mi><mtext>clean</mtext></msub><msub><mrow><mo>‖</mo><msub><mi>G</mi><mtext>clean</mtext></msub><mo>‖</mo></mrow><mi>F</mi></msub></mfrac><mo>+</mo><mfrac><msub><mi>G</mi><mtext>noisy</mtext></msub><msub><mrow><mo>‖</mo><msub><mi>G</mi><mtext>noisy</mtext></msub><mo>‖</mo></mrow><mi>F</mi></msub></mfrac></mrow><mo>)</mo></mrow></mrow></math></div>
+        </article>
+        <article class="method-column" aria-labelledby="method-writer-title">
+          <header><p class="method-stage">Stage 1 · AR pretraining</p><h3 id="method-writer-title">Independent KV-cache writer</h3></header>
+          <div class="method-copy"><p>A compact writer encodes clean GT history at noise level zero, separating history encoding from target denoising to avoid gradient conflicts.</p><p>A separate reader denoises the next block using this KV cache, with gradients flowing through the cache to train both networks.</p></div>
+        </article>
+        <article class="method-column" aria-labelledby="method-csd-title">
+          <header><p class="method-stage">Stage 2 · Few-step distillation</p><h3 id="method-csd-title">Causal Score Distillation</h3></header>
+          <div class="method-copy"><p>Causal Score Distillation uses a frozen causal teacher and a trainable causal fake-score model to train a few-step student.</p><p>The student rolls out on generated history, while both score models evaluate its noisy current block using the same clean GT context.</p></div>
+          <div class="method-formula"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block" aria-label="Score difference equals fake score minus real score, both evaluated on the noisy generated block at noise level t with the same clean ground-truth history"><mrow><mrow><msub><mi>Δs</mi><mi>i</mi></msub><mo>=</mo></mrow><mrow><msup><mi>s</mi><mtext>fake</mtext></msup><mrow><mo>(</mo><msubsup><mover><mi>x</mi><mo>^</mo></mover><mi>i</mi><mi>t</mi></msubsup><mo>,</mo><mi>t</mi><mo>|</mo><msubsup><mi>h</mi><mrow><mo>&lt;</mo><mi>i</mi></mrow><mtext>GT</mtext></msubsup><mo>)</mo></mrow></mrow><mrow><mo>−</mo><msup><mi>s</mi><mtext>real</mtext></msup><mrow><mo>(</mo><msubsup><mover><mi>x</mi><mo>^</mo></mover><mi>i</mi><mi>t</mi></msubsup><mo>,</mo><mi>t</mi><mo>|</mo><msubsup><mi>h</mi><mrow><mo>&lt;</mo><mi>i</mi></mrow><mtext>GT</mtext></msubsup><mo>)</mo></mrow></mrow></mrow></math></div>
+        </article>
+      </div>
+
+      <div class="main-results-heading" id="main-results"><h2>Main Results</h2></div>
+      <div class="results" id="results" aria-labelledby="main-results"></div>
+      <div class="evaluation-table"><h3 id="evaluation-title">Text-to-video evaluation</h3><div class="table-scroll" role="region" aria-labelledby="evaluation-title" tabindex="0"><table><caption class="sr-only">VBench comparison from Table 1. Throughput and latency measured on a single H200.</caption><thead><tr><th scope="col">Model</th><th scope="col">Throughput (FPS) ↑</th><th scope="col">Latency (s) ↓</th><th scope="col">Total ↑</th><th scope="col">Quality ↑</th><th scope="col">Semantic ↑</th><th scope="col">Dynamic ↑</th><th scope="col">Vision ↑</th><th scope="col">Instruct. ↑</th></tr></thead><tbody><tr class="table-group"><th colspan="9" scope="rowgroup">Bidirectional Diffusion Models</th></tr><tr><th scope="row">LTX-1.9B</th><td>11.28</td><td>10.72</td><td>79.83</td><td>81.88</td><td>71.62</td><td>46.00</td><td>-6.22</td><td>-38.00</td></tr><tr><th scope="row">Wan2.1-1.3B</th><td>0.90</td><td>90.00</td><td>83.37</td><td>84.30</td><td>79.65</td><td>61.00</td><td>5.28</td><td>42.00</td></tr></tbody><tbody><tr class="table-group"><th colspan="9" scope="rowgroup">Autoregressive Diffusion Models</th></tr><tr><th scope="row">NOVA</th><td>1.53</td><td>21.55</td><td>80.31</td><td>80.66</td><td>78.92</td><td>46.00</td><td>-7.38</td><td>-16.00</td></tr><tr><th scope="row">Pyramid Flow</th><td>4.71</td><td>25.66</td><td>80.75</td><td>83.41</td><td>70.11</td><td>16.00</td><td>4.06</td><td>-2.00</td></tr><tr><th scope="row">SkyReels-V2-1.3B</th><td>0.94</td><td>104.00</td><td>81.97</td><td>83.96</td><td>74.01</td><td>37.00</td><td>3.58</td><td>32.00</td></tr><tr><th scope="row">MAGI-1-4.5B</th><td>0.19</td><td>302.00</td><td>78.88</td><td>81.67</td><td>67.72</td><td>42.00</td><td>0.77</td><td>8.00</td></tr></tbody><tbody><tr class="table-group"><th colspan="9" scope="rowgroup">Distilled Video Models</th></tr><tr><th scope="row">CausVid</th><td>22.50</td><td>0.31</td><td>81.33</td><td>83.98</td><td>70.72</td><td>62.00</td><td>5.74</td><td>12.00</td></tr><tr><th scope="row">Self Forcing</th><td>22.50</td><td>0.31</td><td>83.74</td><td>84.48</td><td>80.77</td><td>57.00</td><td>5.82</td><td>48.00</td></tr><tr><th scope="row">Causal Forcing</th><td>22.50</td><td>0.31</td><td>84.04</td><td>84.59</td><td><strong>81.84</strong></td><td>68.00</td><td>6.33</td><td>56.00</td></tr><tr><th scope="row">CMD</th><td><strong>44.07</strong></td><td><strong>0.04</strong></td><td>80.38</td><td>82.11</td><td>73.47</td><td>61.00</td><td>1.98</td><td>6.00</td></tr></tbody><tbody class="ours"><tr class="table-group"><th colspan="9" scope="rowgroup">Ours</th></tr><tr><th scope="row"><strong>NAR-2B-Multistep</strong></th><td>1.33</td><td>2.71</td><td><strong>84.70</strong></td><td><strong>85.47</strong></td><td>81.61</td><td>86.00</td><td><strong>10.20</strong></td><td><strong>92.00</strong></td></tr><tr><th scope="row"><strong>NAR-0.6B-Multistep</strong></th><td>1.40</td><td>2.80</td><td>84.33</td><td>85.25</td><td>80.65</td><td><strong>88.00</strong></td><td>5.51</td><td>72.00</td></tr><tr><th scope="row"><strong>NAR-0.6B-4step</strong></th><td><strong>44.07</strong></td><td><strong>0.04</strong></td><td>83.14</td><td>85.17</td><td>75.01</td><td>73.00</td><td>8.09</td><td>66.00</td></tr></tbody></table></div></div>
+      <div class="model-scaling" id="model-scaling" aria-labelledby="model-scaling-title">
+        <div class="scaling-heading"><h3 id="model-scaling-title">Model size scaling</h3><p>Native AR pretraining · 300M / 1.3B / 5B</p></div>
+        <div class="scaling-explorer" id="scaling-explorer" hidden>
+          <div class="scaling-topbar"><div class="scaling-metric"><span class="scaling-chart-mark" aria-hidden="true">↘</span>Training loss</div></div>
+          <div class="scaling-controls">
+            <fieldset class="scaling-series"><legend class="sr-only">Visible models</legend><button type="button" data-run="300M" aria-pressed="true"><span class="scaling-swatch run-300m"></span>300M</button><button type="button" data-run="1.3B" aria-pressed="true"><span class="scaling-swatch run-13b"></span>1.3B</button><button type="button" data-run="5B" aria-pressed="true"><span class="scaling-swatch run-5b"></span>5B</button></fieldset>
+            <label class="scaling-smoothing">Smoothing <input id="scaling-smoothing" type="range" min="0" max="2000" step="50" value="500"><output id="scaling-window" for="scaling-smoothing">500 updates</output></label>
+          </div>
+          <div class="scaling-options"><label><input id="scaling-log" type="checkbox" checked>Log scale</label><label><input id="scaling-raw" type="checkbox">Raw traces</label><label><input id="scaling-forecast" type="checkbox" checked>5B extrapolation <span class="scaling-dash" aria-hidden="true"></span></label></div>
+          <div class="scaling-plot" id="scaling-plot" tabindex="0" role="group" aria-label="Interactive training loss chart. Drag horizontally to zoom. Use left and right arrow keys to inspect updates, Shift plus an arrow to move 100 updates. Double-click or press Escape to reset the view."><canvas id="scaling-base" aria-hidden="true"></canvas><canvas id="scaling-overlay" aria-hidden="true"></canvas><p class="scaling-empty" id="scaling-empty" hidden>Select a model to inspect its training loss.</p></div>
+          <div class="scaling-range"><div><label>Steps <input type="number" id="scaling-start" min="0" max="49900" step="100" value="0" aria-label="First update shown"></label><span>—</span><input type="number" id="scaling-end" min="100" max="50000" step="100" value="50000" aria-label="Last update shown"><button type="button" id="scaling-reset">Reset view</button></div></div>
+          <div class="scaling-readout-heading"><span>At update <strong id="scaling-step">15,000</strong></span><span id="scaling-aggregation">500-update mean</span></div>
+          <div class="scaling-readouts" id="scaling-readouts" aria-live="off"></div>
+
+          <p class="scaling-status sr-only" id="scaling-status" role="status"></p>
+        </div>
+        <figure class="paper-figure method-figure scaling-figure" id="scaling-fallback">
+          <a id="model-scaling-source" href="assets/images/model-size-scaling.png" data-figure-viewer target="_blank" rel="noopener"><img id="model-scaling-image" src="assets/images/model-size-scaling.png" loading="lazy" width="2160" height="1350" alt="Training loss versus optimizer updates for 300M, 1.3B and 5B. The dashed 5B curve beyond 15k updates is extrapolated."></a>
+          <figcaption>300M, 1.3B and 5B on UCF-101. The 5B run was observed through 15k updates; its dashed continuation is an extrapolation. Click to enlarge.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section video-demo-section" id="generation" aria-labelledby="generation-title">
+      <div class="container section-heading gallery-heading"><h2 id="generation-title">NAR Video Gallery</h2></div>
+      <div class="ar-gallery-wrap"><div id="generation-grid" class="ar-video-grid" style="--ar-gallery-columns:7">
+        <article class="ar-video-card" data-mode="i2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/01-woman-speaking.mp4" poster="assets/gallery/01-woman-speaking.jpg" aria-label="Video 1, image-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A woman speaks directly to the camera in a static medium close-up shot.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/01-woman-speaking.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/02-alpine-sunrise.mp4" poster="assets/gallery/02-alpine-sunrise.jpg" aria-label="Video 2, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A photorealistic wide view of the Swiss Alps at sunrise, preserving snow-covered mountain peaks, rocky cliffs, green slopes and misty valleys in warm golden early-morning light. Soft white clouds drift continuously from left to right across the open sky, with clearly visible edge movement as they pass the distant summits. Each cloud keeps a coherent volume while its soft edges change gradually, and thin valley mist moves gently. Preserve the natural alpine scale, dawn colors and clearly defined mountain ridgelines. The camera remains fixed in the wide landscape composition for a single continuous shot; the visible motion comes from the clouds rather than a pan or zoom.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/02-alpine-sunrise.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/03-colosseum-sunset.mp4" poster="assets/gallery/03-colosseum-sunset.jpg" aria-label="Video 3, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">Stunning shots of the ancient Colosseum at sunset. The exterior of the Colosseum is bathed in warm golden hues as the sun sets behind it, casting long shadows across the cobblestone grounds. The structure&#x27;s intricate arches and columns stand majestically against the vibrant orange and pink sky. The scene is serene, with a few tourists walking slowly around, capturing the moment. The background features a mix of modern and ancient Rome, including trees and buildings. The camera begins with a wide shot of the entire Colosseum, then gradually zooms in to focus on the detailed architecture, ending with a close-up of the weathered stones.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/03-colosseum-sunset.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/04-forest-rain.mp4" poster="assets/gallery/04-forest-rain.jpg" aria-label="Video 4, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene rainfall scene set in a lush forest at the base of a mountain. The scene opens with light rain gently falling, with raindrops slowly descending from a partly cloudy sky. Sunlight pierces through the canopy, creating a tranquil atmosphere as it reflects off small, calm ponds scattered throughout the forest floor. The camera captures the gentle sway of the trees and the soft patter of raindrops on leaves and water surfaces. Wide shot, static camera focusing on the interplay of light and rain in the forest environment.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/04-forest-rain.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/05-dreamlike-hills.mp4" poster="assets/gallery/05-dreamlike-hills.jpg" aria-label="Video 5, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A dreamlike landscape vista with a hazy atmosphere, capturing a serene and surreal world. The scene includes soft, rolling hills covered in lush green grass, dotted with wildflowers in various pastel colors. In the distance, there are misty mountains and a vast, clear blue sky with fluffy clouds. The lighting is diffused, creating a gentle glow over everything, emphasizing the dreamy quality. The viewer is positioned at a mid-range distance, providing a panoramic view of this tranquil, ethereal environment. Static shot.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/05-dreamlike-hills.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/06-vintage-car-street.mp4" poster="assets/gallery/06-vintage-car-street.jpg" aria-label="Video 6, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A beautifully composed realistic European old-town street in soft warm daylight, with pastel peach, ochre, cream and pale-blue facades, green shutters, colorful teal and faded-rose shop awnings, and grey cobblestones. Preserve the elegant vintage travel-film style and rich gentle colors. The street is straight with one narrow central driving lane, one clear vanishing point, and wide empty sidewalks. One glossy black vintage sedan is the only moving vehicle. It approaches slowly along the exact center of the lane, facing the camera with a symmetric front grille, two round headlights, one stable windshield and four consistent wheels. The black sedan keeps the same body proportions, chrome trim, roof shape and black paint throughout the shot. Its wheels turn naturally and remain attached to the body and in contact with the road. On the left curb, one burgundy vintage sedan is parked parallel to the sidewalk. On the right curb farther away, one cream vintage sedan is parked parallel to the sidewalk. The two parked cars remain completely still, behind the approaching black sedan, and outside the central driving lane. Large clear gaps separate all three cars; the black car never overlaps them. Only two small pedestrians stand quietly beside the shopfronts. No motorcycles, bicycles, cross-traffic, overtaking or people crossing the road. Simple legible traffic layout, coherent perspective, crisp stable car silhouettes, natural slow motion. Locked-off eye-level medium-wide camera, fixed focal length, no pan, no zoom, no tracking.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/06-vintage-car-street.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/07-fuji-drifting-clouds.mp4" poster="assets/gallery/07-fuji-drifting-clouds.jpg" aria-label="Video 7, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene Japanese landscape with pink and white cherry blossoms in full bloom, a tranquil stream through fallen petals in the foreground, and Mount Fuji standing in the distance under a soft pastel spring sky. A thin bank of white clouds drifts steadily across the mountain peak, its moving edge clearly revealing and softly covering small parts of the summit as it passes. The clouds retain a natural coherent shape and move continuously without sudden changes. A few cherry petals fall gently and the stream keeps its light natural flow. Preserve the blossom trees, mountain, stream and spring colors in the same clear wide composition. The camera stays locked off for one uninterrupted shot, with no push-in or zoom.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/07-fuji-drifting-clouds.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/08-alpine-dawn.mp4" poster="assets/gallery/08-alpine-dawn.jpg" aria-label="Video 8, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A hyper-realistic, 8K video showcasing a perfect sunrise over a breathtaking Swiss Alps mountain landscape. The early morning sun gradually illuminates the peaks, casting warm golden hues across the snow-covered mountains and valleys below. Mist rises from the valleys, creating an ethereal atmosphere. The sky transitions from deep blues and purples to vibrant oranges and pinks, with wispy clouds catching the first rays of sunlight. The video captures the serene beauty of the landscape, with lush greenery and rocky cliffs, in a wide shot that emphasizes the vastness and majesty of the alpine scenery. Static shot.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/08-alpine-dawn.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/09-peach-blossom-creek.mp4" poster="assets/gallery/09-peach-blossom-creek.jpg" aria-label="Video 9, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene and picturesque creek surrounded by lush greenery and blooming peach trees. The water gently flows, carrying fallen peach blossoms that create a stunning pink and white floral stream. The sun filters through the branches, casting dappled shadows on the water. The creek meanders through a peaceful forest, with a soft mist rising from the surface. The scene is captured in a medium shot, showcasing the tranquil beauty of nature. Static shot, focusing on the gentle flow of the creek and the floating peach blossoms.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/09-peach-blossom-creek.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/10-viking-fjord-village.mp4" poster="assets/gallery/10-viking-fjord-village.jpg" aria-label="Video 10, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene fjord landscape with a traditional Viking village nestled along the shore. The village consists of several wooden longhouses and boats scattered near the water&#x27;s edge. The fjord&#x27;s calm waters reflect the surrounding steep cliffs, which are covered in lush greenery. The sky above is a mix of soft pastel colors, creating a tranquil and picturesque atmosphere. In the background, smoke rises gently from the chimneys of the longhouses, adding a sense of life and warmth to the scene. The camera captures a wide shot of the entire village and fjord, maintaining a static perspective to highlight the peaceful beauty of the setting.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/10-viking-fjord-village.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/11-coastal-landscape.mp4" poster="assets/gallery/11-coastal-landscape.jpg" aria-label="Video 11, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A breathtaking coastal landscape featuring rolling low hills in the foreground, gently sloping towards the sandy beach. In the background, the vast expanse of the ocean meets the horizon under a clear blue sky. Soft golden sunlight illuminates the scene, casting gentle shadows across the terrain. The hills are dotted with patches of green vegetation and wildflowers adding vibrant colors to the landscape. The beach stretches out to the water&#x27;s edge where waves gently crash against the shore. The camera remains static, capturing the serene beauty of this picturesque seaside location. Wide shot, showcasing the entirety of the landscape from the hills to the distant sea.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/11-coastal-landscape.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/12-drifting-cloud.mp4" poster="assets/gallery/12-drifting-cloud.jpg" aria-label="Video 12, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene, expansive blue sky with soft, fluffy clouds drifting slowly across the frame. Focus on a single cloud, capturing its gentle movement as it is carried away by the wind. The cloud transforms subtly from a rounded shape to a more elongated form as it moves. The background remains clear and unobstructed, emphasizing the tranquility and vastness of the sky. Wide shot, static camera to highlight the natural motion of the cloud.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/12-drifting-cloud.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/13-starry-mountains.mp4" poster="assets/gallery/13-starry-mountains.jpg" aria-label="Video 13, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A drone captures a cinematic scene of rugged mountains under the starry night sky in a realistic style. The camera starts with a wide shot, gradually zooming in to show the peaks covered in shadow, illuminated only by the moonlight and distant stars. The landscape appears serene and vast, with subtle atmospheric effects adding depth and realism. The video maintains a static shot to emphasize the stillness and beauty of the night scenery.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/13-starry-mountains.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/14-patagonia-camp.mp4" poster="assets/gallery/14-patagonia-camp.jpg" aria-label="Video 14, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">Aerial view of Tahuelche Camp, showcasing the serene beauty of Patagonia. The campsite is nestled among dense forests and rolling hills, with small wooden cabins and tents scattered around. A crystal-clear lake reflects the surrounding landscape, and a winding river flows nearby. The sky is a mix of soft clouds and bright sunlight, casting gentle shadows over the lush greenery. The scene is captured in a wide shot, emphasizing the vastness and tranquility of the natural surroundings.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/14-patagonia-camp.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/15-city-walk.mp4" poster="assets/gallery/15-city-walk.jpg" aria-label="Video 15, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A walking attachment author video featuring a person walking confidently down a city street. The individual is wearing casual attire suitable for urban exploration, with a backpack and a smartphone in hand. They walk at a brisk pace, looking ahead with determination. The background showcases a bustling city environment with tall buildings, pedestrians, and vehicles moving about. The camera follows the person from behind, maintaining a medium shot as they continue to walk down the sidewalk. The scene has a modern, vibrant feel with natural lighting and a steady, smooth camera movement.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/15-city-walk.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/16-beach-sunset.mp4" poster="assets/gallery/16-beach-sunset.jpg" aria-label="Video 16, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene, panoramic view of a tranquil beach at sunset, where the deep blue sea gently laps against the golden sandy shore. The waves create a soothing, rhythmic sound as they roll in and retreat, producing a soft lullaby of the tides. The sky is painted with hues of orange and pink, reflecting beautifully on the water&#x27;s surface. In the background, tall palm trees sway gently in the breeze. The scene captures the peaceful essence of nature, emphasizing the ebb and flow of the ocean. Wide shot, static camera.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/16-beach-sunset.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/17-town-at-night.mp4" poster="assets/gallery/17-town-at-night.jpg" aria-label="Video 17, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">Nighttime ambiance of a small town, featuring dimly lit cobblestone streets with glowing street lamps casting soft, warm light. The scene is quiet and serene, with occasional flickering lights and shadows dancing on the ground. The buildings are old and quaint, their facades illuminated by subtle window lights. The air feels cool and crisp, with a gentle breeze rustling through the leaves of the few trees lining the streets. The overall atmosphere is calm and peaceful, with a hint of mystery. Wide shot, static camera, capturing the essence of a sleepy town at night.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/17-town-at-night.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/18-animator-at-desk.mp4" poster="assets/gallery/18-animator-at-desk.jpg" aria-label="Video 18, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">Animation-style illustration, a middle-aged man with a focused expression is working at a desk filled with animation tools such as pencils, paper, and a computer. He is dressed in a casual work outfit, wearing round glasses perched on his nose. His hands are busy sketching on a drawing tablet, while he occasionally glances up at the computer screen. The background showcases a cluttered but organized workspace with framed sketches and motivational posters hanging on the wall. The scene captures the essence of creativity and dedication in the animation process. Medium shot, static scene.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/18-animator-at-desk.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/19-winter-aurora.mp4" poster="assets/gallery/19-winter-aurora.jpg" aria-label="Video 19, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene winter night scene where the aurora borealis illuminates the sky in vibrant greens and purples. In the foreground, there is a blanket of fresh snow covering the ground. In the distance, a quaint village with traditional wooden houses and gently glowing streetlights can be seen. The stars twinkle above, adding to the magical atmosphere. The scene is captured from a mid-shot perspective, showcasing the vast expanse of the snowy landscape and the mesmerizing beauty of the aurora. The village is softly lit, creating a warm contrast against the cool tones of the aurora. Static shot.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/19-winter-aurora.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/20-woman-interview.mp4" poster="assets/gallery/20-woman-interview.jpg" aria-label="Video 20, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A woman speaks directly to the camera in a close-up interview setting.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/20-woman-interview.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/21-ink-painting-mountains.mp4" poster="assets/gallery/21-ink-painting-mountains.jpg" aria-label="Video 21, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">In a traditional Chinese ink painting style, depict a serene landscape during daytime, surrounded by majestic mountains. The mountains should have soft, flowing lines and varying shades of ink to create depth and texture. The sky is clear with wisps of clouds, and the sun casts a gentle light over the landscape. In the foreground, there are sparse trees and a winding river that adds tranquility to the scene. The composition should focus on capturing the harmony between nature and the vastness of the mountainous terrain. The shot is a panoramic view, emphasizing the expansive landscape without any camera movement.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/21-ink-painting-mountains.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/22-misty-mountain-valley.mp4" poster="assets/gallery/22-misty-mountain-valley.jpg" aria-label="Video 22, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">&quot;Lost Echoes&quot;: A hauntingly beautiful, grayscale scene of a misty mountain valley at dawn. In the foreground, tall, ancient trees stand silhouetted against the fog, their branches swaying gently in the breeze. The background shows a vast, empty valley with distant hills and peaks shrouded in mist. Soft, ethereal voices echo intermittently through the valley, creating an atmosphere of nostalgia and longing. The scene emphasizes the value of cherished memories, as if the very echoes are calling out to the viewer. Static shot, medium scale, capturing the essence of the valley and the subtle movements of the trees and mist.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/22-misty-mountain-valley.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/23-woman-closeup.mp4" poster="assets/gallery/23-woman-closeup.jpg" aria-label="Video 23, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A live-action editorial talking-head close-up. A beautiful, photogenic adult East Asian woman in her late twenties, with balanced oval features, softly defined cheekbones, naturally proportioned brown eyes and neatly shaped lips. Her dark shoulder-length hair is tucked behind both ears. She wears a pale blue blouse and subtle camera-ready makeup, with a calm attentive expression against a warm gray backdrop. A large diffused key light and soft frontal fill create gentle facial modeling, small eye catchlights and even skin tones. Locked eye-level 85mm portrait framing shows the head and shoulders, with the full head inside the frame. Both eyes and the lip edges stay sharply focused. She speaks a short phrase with small continuous lip movements, brief lip closures, a relaxed jaw and natural blinks. The head remains nearly still. Silent single take.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/23-woman-closeup.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/24-forest-lake.mp4" poster="assets/gallery/24-forest-lake.jpg" aria-label="Video 24, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene landscape featuring a tranquil lake surrounded by lush greenery and towering trees. In the foreground, there is a small wooden dock extending into the water. Soft sunlight filters through the canopy, casting gentle shadows on the calm surface of the lake. The sky is a clear blue with wispy clouds. A light breeze causes the leaves to rustle gently. The scene is captured in a medium-wide shot, emphasizing the natural beauty and tranquility of the environment. Static shot, no camera movement.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/24-forest-lake.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/25-man-closeup.mp4" poster="assets/gallery/25-man-closeup.jpg" aria-label="Video 25, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A live-action editorial talking-head close-up. A handsome, photogenic adult Middle Eastern man in his early forties, with balanced facial proportions, gentle brown eyes and a defined jaw. He has short styled dark hair, neatly cropped light stubble and a white shirt. He is almost frontal, with both eyes visible, and looks thoughtfully attentive against a muted warm blue backdrop. A large diffused key light and soft frontal fill create gentle facial modeling, small eye catchlights and even skin tones. Locked eye-level 85mm portrait framing shows the head and shoulders, with the full head inside the frame. Both eyes and the lip edges stay sharply focused. He speaks a short phrase with small continuous lip movements, brief lip closures, a relaxed jaw and natural blinks. The head remains nearly still. Silent single take.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/25-man-closeup.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/26-pastel-town.mp4" poster="assets/gallery/26-pastel-town.jpg" aria-label="Video 26, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene aerial view of a quaint town where every house is uniformly styled, showcasing a charming and cohesive architectural design. Each house is painted in pastel colors with neat white picket fences surrounding their yards. The streets are lined with lush green trees providing shade and a sense of tranquility. The scene captures the peaceful atmosphere of a close-knit community with well-maintained homes. The camera slowly pans over the town, revealing rows of identical houses with small gardens and parked cars. The overall aesthetic is warm and inviting, emphasizing the harmonious blend of nature and human-made structures. Wide shot.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/26-pastel-town.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/27-squirrel-cooking.mp4" poster="assets/gallery/27-squirrel-cooking.jpg" aria-label="Video 27, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A charming animated scene inspired by Beatrix Potter&#x27;s style, featuring a small, bushy-tailed squirrel busily cooking in a cozy wooden kitchen. The squirrel wears a tiny apron and chef hat, whisking batter in a bowl with a wooden spoon. The kitchen is filled with rustic wooden furniture, including a stove, shelves stocked with pots and pans, and a countertop adorned with ingredients like nuts and berries. The squirrel&#x27;s eyes sparkle with excitement as it prepares a meal, emphasizing its cute and industrious nature. The background showcases a warm, inviting atmosphere with soft lighting and subtle textures typical of Potter&#x27;s illustrations. Medium close-up view focusing on the squirrel&#x27;s activity.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/27-squirrel-cooking.mp4">Open video</a></p>
+        </article>
+        <article class="ar-video-card" data-mode="t2v">
+          <video controls muted loop playsinline preload="none" src="assets/gallery/28-fuji-cherry-blossoms.mp4" poster="assets/gallery/28-fuji-cherry-blossoms.jpg" aria-label="Video 28, text-to-video"></video>
+          <p class="ar-prompt" tabindex="0" aria-label="Generation prompt">A serene Japanese landscape featuring cherry blossoms in full bloom beneath the iconic Mount Fuji. The cherry trees are lush and vibrant, their pink and white petals gently falling like snow. In the foreground, a tranquil stream meanders through a carpet of fallen petals. Mount Fuji stands majestically in the background, its peak partially obscured by soft clouds. The sky is a beautiful blend of pastel hues, capturing the essence of spring. The scene is captured in a wide shot, emphasizing the vastness of nature and the harmony between the blooming sakura and the majestic mountain.</p>
+          <p class="ar-video-error" role="status" hidden>Video could not load. <a href="assets/gallery/28-fuji-cherry-blossoms.mp4">Open video</a></p>
+        </article>
+      </div></div>
+    </section>
+
+    <section class="section conclusion-section" id="conclusion"><div class="container">
+      <h2>Takeaway</h2><ul class="takeaway-list" id="conclusion-takeaways"></ul>
+      <div class="future"><h3>Future work</h3><p id="future-text"></p></div>
+    </div></section>
+
+    <section class="section citation-section" id="citation" aria-labelledby="citation-title">
+      <div class="container">
+        <h2 id="citation-title">BibTeX</h2>
+        <div class="citation-box"><button type="button" id="citation-copy" aria-label="Copy BibTeX citation">Copy</button><pre><code id="citation-code" tabindex="0">@misc{wu2026native,
+  title = {Native Autoregressive Few-step Video Diffusion Model},
+  author = {Haoyu Wu and Weiyang Jin and Sijin Chen and Jun-hao Zhuang and
+            Yaowei Li and Zihan Su and Songchun Zhang and Yuming Li and
+            Zeyue Xue and Xihui Liu},
+  year = {2026}
+}</code></pre></div>
+        <span class="sr-only" id="citation-status" role="status"></span>
+        <a class="button light" href="#orbit">Back to the Orbit case</a>
+      </div>
+    </section>
+  </main>
+  <dialog id="image-viewer" class="image-viewer" aria-label="Large figure preview">
+    <div class="viewer-toolbar"><div><strong id="viewer-title">Figure preview</strong><span>Complete image · original aspect ratio</span></div><div class="viewer-actions"><button type="button" id="viewer-fit" aria-pressed="false">Actual size</button><a id="viewer-original" target="_blank" rel="noopener">Open original</a><button type="button" id="viewer-close" aria-label="Close figure preview">Close</button></div></div>
+    <div class="viewer-canvas" id="viewer-canvas"><img id="viewer-image" alt=""></div>
+    <p class="viewer-hint">Esc to close · Choose actual size to scroll through the full image.</p>
+  </dialog>
+  <a href="#top" class="back-to-top" id="back-to-top" aria-label="Back to top">Top</a>
+  <noscript><p class="container">JavaScript is required to load the media configuration. Enable JavaScript to view the examples.</p></noscript>
+</body>
+</html>

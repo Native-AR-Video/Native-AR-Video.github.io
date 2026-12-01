@@ -1,0 +1,28 @@
+/* Six independent source videos are composed by the page. */
+.orbit-case-panel{margin:0 auto;max-width:960px;min-width:0;border:1px solid #dadada;background:white;border-radius:14px;overflow:hidden;box-shadow:0 18px 55px -40px #4f4f4f}
+.orbit-comparison-toolbar{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 24px;background:#f3f3f3;border-bottom:1px solid #dddddd}
+.orbit-comparison-toolbar h3{font-size:1.05rem;font-weight:550;color:#454545;margin:0;letter-spacing:-.02em}
+.orbit-comparison-toolbar button{border:1px solid #c7c7c7;background:#ffffff;border-radius:999px;font-size:.875rem;min-height:40px;padding:9px 16px;color:#505050}
+.orbit-comparison-toolbar button:hover{background:#e8e8e8}
+.orbit-case-panel video{display:block;width:100%;height:auto;aspect-ratio:1;background:#ffffff}
+.orbit-comparison-caption{font-size:.9rem;line-height:1.7;color:#6a6a6a;margin:22px auto 0;max-width:960px}
+.orbit-method-legend{display:none}
+@media(max-width:700px){.orbit-comparison-toolbar{padding:13px 15px;gap:12px}.orbit-comparison-toolbar h3{font-size:.95rem}.orbit-comparison-toolbar button{padding:8px 12px;font-size:.875rem;flex:none}.orbit-case-panel{border-radius:10px}.orbit-method-legend{display:grid;grid-template-columns:repeat(3,1fr);padding:13px 8px;border-top:1px solid #e7e7e7;font-size:.875rem;text-align:center;gap:4px;color:#656565}.orbit-method-legend span:nth-child(2){color:#5d5d5d}.orbit-method-legend span:nth-child(3){color:#6a6a6a}.orbit-comparison-caption{font-size:.875rem}}
+
+.task-decomposition{margin:0 0 36px;background:#ffffff}
+.task-decomposition img{display:block;width:100%;height:auto}
+.task-decomposition figcaption{max-width:980px;line-height:1.7}
+
+.orbit-row-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 8px}
+.orbit-row-heading h4{margin:0;font-size:.875rem;font-weight:500;color:#444}
+.orbit-row-heading output{font-size:.8rem;color:#666;font-variant-numeric:tabular-nums}
+.orbit-source-row+.orbit-source-row{border-top:1px solid #e5e5e5}
+.orbit-source-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0 20px 20px}
+.orbit-source{min-width:0;margin:0}
+.orbit-source figcaption{text-align:center;font-size:.875rem;font-weight:500;color:#333;margin:8px 0}
+.orbit-source video{width:100%;height:auto;aspect-ratio:1;object-fit:contain;border:1px solid #eee;background:#fff}
+.orbit-timeline{display:flex;align-items:center;gap:18px;border-top:1px solid #e5e5e5;padding:15px 20px}
+.orbit-timeline input{flex:1;min-width:0;accent-color:#333;cursor:pointer}
+.orbit-timeline output{font-size:.8rem;color:#777;font-variant-numeric:tabular-nums;white-space:nowrap}
+.orbit-playback-error{font-size:.875rem;margin:0;padding:8px 20px 16px;color:#555}
+@media(max-width:700px){.orbit-source-grid{gap:6px;padding:0 8px 12px}.orbit-row-heading{padding:14px 10px 5px;align-items:flex-start;flex-direction:column;gap:5px}.orbit-source figcaption{font-size:clamp(.65rem,2.2vw,.875rem)}.orbit-timeline{padding:12px 10px;gap:10px}}
