@@ -7,7 +7,7 @@ window.NAR_DEMO = {
     "autoplayOrbit": true
   },
   "paperUrl": null,
-  "codeUrl": null,
+  "codeUrl": "https://github.com/Native-AR-Video/Native-AR-Video",
   "orbit": {
     "fps": 12,
     "referencePeriodFrames": 121,
