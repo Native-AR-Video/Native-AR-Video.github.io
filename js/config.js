@@ -6,7 +6,7 @@ window.NAR_DEMO = {
     "reveals": true,
     "autoplayOrbit": true
   },
-  "paperUrl": null,
+  "paperUrl": "https://arxiv.org/abs/2612.04334",
   "codeUrl": "https://github.com/CIntellifusion/Native-AR-Video",
   "orbit": {
     "fps": 12,
