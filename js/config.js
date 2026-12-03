@@ -1,6 +1,18 @@
 window.NAR_DEMO = {
   "title": "Native Autoregressive Few-step Video Diffusion Model",
   "shortName": "NAR",
+  "authorRoles": [
+    {
+      "name": "Weiyang Jin",
+      "marker": "†",
+      "label": "Project leader"
+    },
+    {
+      "name": "Xihui Liu",
+      "marker": "*",
+      "label": "Corresponding author"
+    }
+  ],
   "effects": {
     "ambient": false,
     "reveals": true,

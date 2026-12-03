@@ -16,6 +16,17 @@
   text('orbit-caption', c.orbit.caption);
   text('orbit-takeaway', c.orbit.takeaway);
   text('orbit-hypothesis', c.orbit.hypothesis);
+  const authorRoles = c.authorRoles || [];
+  document.querySelectorAll('.author-role-marker').forEach(marker => marker.remove());
+  authorRoles.forEach(role => {
+    const author = [...document.querySelectorAll('.authors li')].find(node => node.dataset.author === role.name);
+    if (!author) return;
+    const marker = el('span', 'author-role-marker', `,${role.marker}`);
+    marker.setAttribute('aria-label', role.label);
+    author.querySelector('sup').append(marker);
+  });
+  $('author-notes').replaceChildren(...authorRoles.map(role => el('span', '', `${role.marker} ${role.label}`)));
+  $('author-notes').hidden = authorRoles.length === 0;
   const paper = $('paper-link');
   if (c.paperUrl) {
     paper.href = c.paperUrl;
